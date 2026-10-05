@@ -337,6 +337,13 @@ const DetailSheet = ({ open, customer, onClose, onEdit, onDelete }) => {
           </div>
           {safeCustomer.phone && <span onClick={() => { if (window.confirm(`${safeCustomer.name}(${safeCustomer.phone})님에게 전화하시겠습니까?`)) window.location.href = `tel:${safeCustomer.phone}`; }} style={{ fontSize: '13px', color: COLORS.gray500, cursor: 'pointer' }}>{safeCustomer.phone}</span>}
         </div>
+        {/* 시술 추가 — 이름 바로 옆에 둬서 목록 클릭 후 마우스 이동 거리를 줄인다 */}
+        {mode === 'history' && (
+          <button onClick={() => setIsAddOpen(true)} title="시술 추가"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '30px', height: '30px', backgroundColor: COLORS.primary, border: 'none', borderRadius: '50%', cursor: 'pointer', color: COLORS.white, flexShrink: 0 }}>
+            <Plus size={16} />
+          </button>
+        )}
         <button onClick={onClose} style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', backgroundColor: COLORS.gray100, border: 'none', borderRadius: '50%', cursor: 'pointer', color: COLORS.gray500, flexShrink: 0 }}>
           <X size={16} />
         </button>
@@ -350,12 +357,6 @@ const DetailSheet = ({ open, customer, onClose, onEdit, onDelete }) => {
             {tab.label}
           </button>
         ))}
-        {mode === 'history' && (
-          <button onClick={() => setIsAddOpen(true)}
-            style={{ marginLeft: 'auto', marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '28px', height: '28px', backgroundColor: COLORS.primary, border: 'none', borderRadius: '50%', cursor: 'pointer', color: COLORS.white, flexShrink: 0 }}>
-            <Plus size={15} />
-          </button>
-        )}
       </div>
 
       {/* 콘텐츠 */}
@@ -420,7 +421,9 @@ const DetailSheet = ({ open, customer, onClose, onEdit, onDelete }) => {
 };
 
 // ── 메인 ─────────────────────────────────────────────────────
-const CustomerManagePage = ({ isActive }) => {
+const CustomerManagePage = ({ isActive, isDesktop }) => {
+  const fabBottom = (px) => `${isDesktop ? px + 64 : px}px`;  // PC: 화면 가리기 FAB 자리만큼 올림
+  const fabSide = isDesktop ? { left: '20px' } : { right: '20px' };  // PC는 사이드바 쪽(좌측)에 모음
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -523,7 +526,7 @@ const CustomerManagePage = ({ isActive }) => {
         <div style={{ height: '80px' }} />
       </div>
 
-      <button onClick={() => setIsAddOpen(true)} style={{ position: 'absolute', bottom: '20px', right: '20px', width: '52px', height: '52px', backgroundColor: COLORS.primary, borderRadius: '50%', boxShadow: '0 2px 12px rgba(59,130,246,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', cursor: 'pointer', zIndex: 10, color: COLORS.white, opacity: isActive ? 0.75 : 0, transition: 'opacity 0.3s ease 0.15s', pointerEvents: isActive ? 'auto' : 'none' }}>
+      <button onClick={() => setIsAddOpen(true)} style={{ position: 'absolute', bottom: fabBottom(20), ...fabSide, width: '52px', height: '52px', backgroundColor: COLORS.primary, borderRadius: '50%', boxShadow: '0 2px 12px rgba(59,130,246,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', cursor: 'pointer', zIndex: 10, color: COLORS.white, opacity: isActive ? 0.75 : 0, transition: 'opacity 0.3s ease 0.15s', pointerEvents: isActive ? 'auto' : 'none' }}>
         <Plus size={22} />
       </button>
 

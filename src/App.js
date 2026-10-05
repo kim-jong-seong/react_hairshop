@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { CONSTANTS, COLORS } from './constants';
-import { FileText, Scissors, Users, BarChart3, SettingsIcon, Menu } from './icons/Icons';
+import { FileText, Scissors, Users, BarChart3, SettingsIcon, Menu, Lock } from './icons/Icons';
 import logo from './icons/logo.png';
 import LoginPage from './pages/LoginPage';
 import AllHistoryPage from './pages/AllHistoryPage';
@@ -33,6 +33,36 @@ const TabApp = ({ isAdmin, onLogout }) => {
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [historyFilter, setHistoryFilter] = useState(null);
 
+  // ─── 화면 가리기 (PC 전용) ───
+  // 손님이 곁눈질로 내역을 보지 못하도록 화면 전체를 로고로 덮는다.
+  // 로그아웃이 아니라 단순 가림막이라 작업 상태는 그대로 유지된다.
+  const [covered, setCovered] = useState(() => localStorage.getItem('screenCovered') === 'true');
+  const [autoCover, setAutoCover] = useState(() => localStorage.getItem('autoCover') !== 'false');
+  const [autoCoverMin, setAutoCoverMin] = useState(() => Number(localStorage.getItem('autoCoverMin')) || 5);
+
+  const cover = useCallback(() => {
+    setCovered(true);
+    localStorage.setItem('screenCovered', 'true');
+    // 가린 뒤 키 입력이 뒤쪽 입력창으로 들어가지 않도록 포커스 해제
+    document.activeElement?.blur?.();
+  }, []);
+
+  const uncover = useCallback(() => {
+    setCovered(false);
+    localStorage.setItem('screenCovered', 'false');
+  }, []);
+
+  const handleToggleAutoCover = useCallback((val) => {
+    setAutoCover(val);
+    localStorage.setItem('autoCover', val ? 'true' : 'false');
+  }, []);
+
+  const handleChangeAutoCoverMin = useCallback((val) => {
+    const n = Number(val) || 5;
+    setAutoCoverMin(n);
+    localStorage.setItem('autoCoverMin', String(n));
+  }, []);
+
   const onNavigateToHistory = useCallback((f) => {
     setHistoryFilter(f);
     setActiveTab(0);
@@ -45,12 +75,14 @@ const TabApp = ({ isAdmin, onLogout }) => {
   }, []);
 
   const pageProps = useMemo(() => [
-    { externalFilter: historyFilter, isActive: activeTab === 0 },
-    { isActive: activeTab === 1 },
-    { isActive: activeTab === 2 },
+    { externalFilter: historyFilter, isActive: activeTab === 0, isDesktop },
+    { isActive: activeTab === 1, isDesktop },
+    { isActive: activeTab === 2, isDesktop },
     { onNavigateToHistory, isDesktop },
-    { isAdmin, onLogout, isDesktop, sidebarIconOnly, onToggleSidebarIconOnly: handleToggleSidebarIconOnly },
-  ], [historyFilter, activeTab, onNavigateToHistory, isAdmin, onLogout, isDesktop, sidebarIconOnly, handleToggleSidebarIconOnly]);
+    { isAdmin, onLogout, isDesktop, sidebarIconOnly, onToggleSidebarIconOnly: handleToggleSidebarIconOnly,
+      autoCover, autoCoverMin, onToggleAutoCover: handleToggleAutoCover, onChangeAutoCoverMin: handleChangeAutoCoverMin, onCoverNow: cover },
+  ], [historyFilter, activeTab, onNavigateToHistory, isAdmin, onLogout, isDesktop, sidebarIconOnly, handleToggleSidebarIconOnly,
+      autoCover, autoCoverMin, handleToggleAutoCover, handleChangeAutoCoverMin, cover]);
 
   const getPageProps = (id) => pageProps[id] ?? {};
 
@@ -59,6 +91,31 @@ const TabApp = ({ isAdmin, onLogout }) => {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  // ESC 로 즉시 가리기 (PC 전용)
+  useEffect(() => {
+    if (!isDesktop || covered) return;
+    const onKey = (e) => { if (e.key === 'Escape') cover(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isDesktop, covered, cover]);
+
+  // 자리 비움 시 자동 가리기 — 입력이 없으면 설정된 시간 뒤 덮는다
+  useEffect(() => {
+    if (!isDesktop || !autoCover || covered) return;
+    let timer;
+    const reset = () => {
+      clearTimeout(timer);
+      timer = setTimeout(cover, autoCoverMin * 60 * 1000);
+    };
+    const events = ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'];
+    events.forEach(ev => window.addEventListener(ev, reset, { passive: true }));
+    reset();
+    return () => {
+      clearTimeout(timer);
+      events.forEach(ev => window.removeEventListener(ev, reset));
+    };
+  }, [isDesktop, autoCover, autoCoverMin, covered, cover]);
 
   const handleTabClick = (id) => {
     if (id === activeTab) return;
@@ -121,6 +178,36 @@ const TabApp = ({ isAdmin, onLogout }) => {
             ))}
           </div>
         </div>
+
+        {/* 화면 가리기 FAB — 좌측 맨 아래. position:fixed 라 사이드바 폭(72/240px)+20px 을 직접 더한다.
+            각 페이지 FAB은 PC에서 64px씩 위로 밀린다.
+            탭마다 다시 만들지 않도록 여기서 한 번만 띄워 모든 탭에서 같은 자리에 둔다. */}
+        {!covered && (
+          <button onClick={cover} title="화면 가리기 (ESC)"
+            style={{ position: 'fixed', bottom: '20px', left: sidebarIconOnly ? '92px' : '260px', width: '52px', height: '52px', backgroundColor: COLORS.gray700, borderRadius: '50%', boxShadow: '0 2px 12px rgba(0,0,0,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', cursor: 'pointer', zIndex: 10, color: COLORS.white, opacity: 0.75, transition: 'opacity 0.3s ease, left 0.3s ease' }}
+            onMouseEnter={(e) => { e.currentTarget.style.opacity = 1; }}
+            onMouseLeave={(e) => { e.currentTarget.style.opacity = 0.75; }}
+          >
+            <Lock size={22} />
+          </button>
+        )}
+
+        {/* 가림막 — 사이드바 포함 화면 전체를 덮는다. 두 번 클릭하면 해제 */}
+        {covered && (
+          <div
+            onDoubleClick={uncover}
+            style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, backgroundColor: COLORS.gray50, display: 'flex', alignItems: 'center', justifyContent: 'center', userSelect: 'none' }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '36px' }}>
+              <img src={logo} alt="이미란 헤어샵" draggable={false} style={{ width: '100%', maxWidth: '360px', padding: '0 24px' }} />
+              {/* 로그인 화면과 헷갈리지 않도록 잠김 표시.
+                  원형 배지를 두면 "여기를 눌러야 한다"로 오해되므로 아이콘만 둔다 */}
+              <span style={{ display: 'flex', color: COLORS.gray300 }}>
+                <Lock size={30} />
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

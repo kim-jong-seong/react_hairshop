@@ -1,8 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { COLORS } from '../constants';
-import { Download, Database, Code, LogOut } from '../icons/Icons';
+import { Download, Database, Code, LogOut, Lock } from '../icons/Icons';
 import BottomSheet, { Label, TextInput } from '../components/BottomSheet';
 import { api, downloadFile } from '../api';
+
+const AUTO_COVER_OPTIONS = [
+  { value: '1', label: '1분' },
+  { value: '3', label: '3분' },
+  { value: '5', label: '5분' },
+  { value: '10', label: '10분' },
+  { value: '30', label: '30분' },
+];
 
 const Toggle = ({ value, onChange }) => (
   <button
@@ -187,7 +195,7 @@ const SqlSheet = ({ open, onClose }) => {
   );
 };
 
-const SettingsPage = ({ isAdmin, onLogout, isDesktop, sidebarIconOnly, onToggleSidebarIconOnly }) => {
+const SettingsPage = ({ isAdmin, onLogout, isDesktop, sidebarIconOnly, onToggleSidebarIconOnly, autoCover, autoCoverMin, onToggleAutoCover, onChangeAutoCoverMin, onCoverNow }) => {
   const [autoBackup, setAutoBackup] = useState(false);
   const [backupInterval, setBackupInterval] = useState('weekly');
   const [backupDay, setBackupDay] = useState('sunday');
@@ -249,6 +257,27 @@ const SettingsPage = ({ isAdmin, onLogout, isDesktop, sidebarIconOnly, onToggleS
           <SettingRow label="아이콘만 보기" noBorder>
             <Toggle value={!!sidebarIconOnly} onChange={onToggleSidebarIconOnly} />
           </SettingRow>
+        </div>
+      )}
+
+      {/* 화면 가리기 (PC 전용) */}
+      {isDesktop && (
+        <div style={{ marginTop: '8px' }}>
+          <SectionHeader title="화면 가리기" />
+          <ActionRow icon={<Lock size={18} />} label="지금 화면 가리기" onClick={onCoverNow} />
+          <SettingRow label="자리 비움 시 자동 가리기">
+            <Toggle value={!!autoCover} onChange={onToggleAutoCover} />
+          </SettingRow>
+          {autoCover && (
+            <SettingRow label="대기 시간">
+              <SelectInput value={String(autoCoverMin)} onChange={onChangeAutoCoverMin} options={AUTO_COVER_OPTIONS} />
+            </SettingRow>
+          )}
+          <div style={{ padding: '10px 16px 14px', backgroundColor: COLORS.white }}>
+            <span style={{ fontSize: '12px', color: COLORS.gray400, lineHeight: 1.5 }}>
+              가려진 화면을 두 번 클릭하면 다시 열립니다. ESC 키로도 바로 가릴 수 있습니다.
+            </span>
+          </div>
         </div>
       )}
 

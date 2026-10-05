@@ -79,7 +79,9 @@ const EditSheet = ({ open, service, onClose, onSave, onDelete }) => {
 };
 
 // ── 메인 ─────────────────────────────────────────────────────
-const TreatmentListPage = ({ isActive }) => {
+const TreatmentListPage = ({ isActive, isDesktop }) => {
+  const fabBottom = (px) => `${isDesktop ? px + 64 : px}px`;  // PC: 화면 가리기 FAB 자리만큼 올림
+  const fabSide = isDesktop ? { left: '20px' } : { right: '20px' };  // PC는 사이드바 쪽(좌측)에 모음
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -146,7 +148,7 @@ const TreatmentListPage = ({ isActive }) => {
         <div style={{ height: '80px' }} />
       </div>
 
-      <button onClick={() => setIsAddOpen(true)} style={{ position: 'absolute', bottom: '20px', right: '20px', width: '52px', height: '52px', backgroundColor: COLORS.primary, borderRadius: '50%', boxShadow: '0 2px 12px rgba(59,130,246,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', cursor: 'pointer', zIndex: 10, color: COLORS.white, opacity: isActive ? 0.75 : 0, transition: 'opacity 0.3s ease 0.15s', pointerEvents: isActive ? 'auto' : 'none' }}>
+      <button onClick={() => setIsAddOpen(true)} style={{ position: 'absolute', bottom: fabBottom(20), ...fabSide, width: '52px', height: '52px', backgroundColor: COLORS.primary, borderRadius: '50%', boxShadow: '0 2px 12px rgba(59,130,246,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', cursor: 'pointer', zIndex: 10, color: COLORS.white, opacity: isActive ? 0.75 : 0, transition: 'opacity 0.3s ease 0.15s', pointerEvents: isActive ? 'auto' : 'none' }}>
         <Plus size={22} />
       </button>
 
