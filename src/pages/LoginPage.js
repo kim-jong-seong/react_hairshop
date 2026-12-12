@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { COLORS, CONSTANTS, LOGO_SRC } from '../constants';
 
 const LoginPage = ({ onLogin }) => {
@@ -12,6 +12,20 @@ const LoginPage = ({ onLogin }) => {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  // 로고가 다 받아진 뒤 로고 → 입력폼 순서로 부드럽게 등장시킨다.
+  // 로고만 늦게 '툭' 나타나는 대신 화면 전체가 한 번에 자연스럽게 뜨도록.
+  const [ready, setReady] = useState(false);
+  const logoRef = useRef(null);
+  useEffect(() => {
+    if (logoRef.current?.complete) setReady(true); // 캐시에서 이미 로드된 경우
+    const t = setTimeout(() => setReady(true), 1500); // 로고가 끝내 안 와도 폼은 보여준다
+    return () => clearTimeout(t);
+  }, []);
+  const appear = (delay) => ready
+    ? { animation: `fadeSlideUp 0.5s ${CONSTANTS.ANIMATION_EASING} ${delay}ms both` }
+    : { opacity: 0 };
+  const logoProps = { ref: logoRef, onLoad: () => setReady(true), onError: () => setReady(true) };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -38,7 +52,7 @@ const LoginPage = ({ onLogin }) => {
   };
 
   const form = (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px', ...appear(150) }}>
       <input
         type="password"
         value={password}
@@ -64,9 +78,9 @@ const LoginPage = ({ onLogin }) => {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: COLORS.gray50, fontFamily: 'Apple SD Gothic Neo, sans-serif' }}>
         <div style={{ width: '100%', maxWidth: '320px', padding: '0 24px' }}>
-          <div style={{ backgroundColor: COLORS.white, borderRadius: '16px', boxShadow: '0 2px 16px rgba(0,0,0,0.08)', padding: '36px 28px 32px' }}>
+          <div style={{ backgroundColor: COLORS.white, borderRadius: '16px', boxShadow: '0 2px 16px rgba(0,0,0,0.08)', padding: '36px 28px 32px', ...appear(0) }}>
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '32px' }}>
-              <img src={LOGO_SRC} width={720} height={253} alt="헤어샵" style={{ width: '100%', height: 'auto', maxWidth: '260px' }} />
+              <img {...logoProps} src={LOGO_SRC} width={720} height={253} alt="헤어샵" style={{ width: '100%', height: 'auto', maxWidth: '260px' }} />
             </div>
             {form}
           </div>
@@ -77,8 +91,8 @@ const LoginPage = ({ onLogin }) => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100vh', backgroundColor: COLORS.white, fontFamily: 'Apple SD Gothic Neo, sans-serif', padding: '0 28px', boxSizing: 'border-box' }}>
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '40px' }}>
-        <img src={LOGO_SRC} width={720} height={253} alt="헤어샵" style={{ width: '100%', height: 'auto', maxWidth: '280px' }} />
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '40px', ...appear(0) }}>
+        <img {...logoProps} src={LOGO_SRC} width={720} height={253} alt="헤어샵" style={{ width: '100%', height: 'auto', maxWidth: '280px' }} />
       </div>
       {form}
     </div>
