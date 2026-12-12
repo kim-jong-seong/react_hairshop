@@ -20,3 +20,6 @@ export const COLORS = {
   gray900: '#111827',
   white: '#ffffff',
 };
+
+// 로고는 번들에 넣지 않고 public/에 둔다 — index.html의 preload로 JS 실행을 기다리지 않고 바로 받기 시작한다
+export const LOGO_SRC = '/logo.webp';

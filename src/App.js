@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { CONSTANTS, COLORS } from './constants';
+import { CONSTANTS, COLORS, LOGO_SRC } from './constants';
 import { FileText, Scissors, Users, BarChart3, SettingsIcon, Menu, Lock } from './icons/Icons';
-import logo from './icons/logo.png';
 import LoginPage from './pages/LoginPage';
 import AllHistoryPage from './pages/AllHistoryPage';
 import TreatmentListPage from './pages/TreatmentListPage';
@@ -157,7 +156,7 @@ const TabApp = ({ isAdmin, onLogout }) => {
             })}
           </nav>
           <div style={{ marginTop: 'auto', opacity: (sidebarIconOnly && !sidebarExpanded) ? 0 : 1, transition: `opacity ${CONSTANTS.ANIMATION_DURATION} ease`, display: 'flex', justifyContent: 'center', padding: '16px 24px 32px' }}>
-            <img src={logo} alt="이미란 헤어샵" style={{ width: '100%', maxWidth: '160px', display: 'block', opacity: 0.3 }} />
+            <img src={LOGO_SRC} width={720} height={253} alt="이미란 헤어샵" style={{ width: '100%', height: 'auto', maxWidth: '160px', display: 'block', opacity: 0.3 }} />
           </div>
         </div>
 
@@ -199,7 +198,7 @@ const TabApp = ({ isAdmin, onLogout }) => {
             style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, backgroundColor: COLORS.gray50, display: 'flex', alignItems: 'center', justifyContent: 'center', userSelect: 'none' }}
           >
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '36px' }}>
-              <img src={logo} alt="이미란 헤어샵" draggable={false} style={{ width: '100%', maxWidth: '360px', padding: '0 24px' }} />
+              <img src={LOGO_SRC} width={720} height={253} alt="이미란 헤어샵" draggable={false} style={{ width: '100%', height: 'auto', maxWidth: '360px', padding: '0 24px' }} />
               {/* 로그인 화면과 헷갈리지 않도록 잠김 표시.
                   원형 배지를 두면 "여기를 눌러야 한다"로 오해되므로 아이콘만 둔다 */}
               <span style={{ display: 'flex', color: COLORS.gray300 }}>

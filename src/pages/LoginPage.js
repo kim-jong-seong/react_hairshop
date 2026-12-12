@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { COLORS, CONSTANTS } from '../constants';
-import logo from '../icons/logo.png';
+import { COLORS, CONSTANTS, LOGO_SRC } from '../constants';
 
 const LoginPage = ({ onLogin }) => {
   const [password, setPassword] = useState('');
@@ -67,7 +66,7 @@ const LoginPage = ({ onLogin }) => {
         <div style={{ width: '100%', maxWidth: '320px', padding: '0 24px' }}>
           <div style={{ backgroundColor: COLORS.white, borderRadius: '16px', boxShadow: '0 2px 16px rgba(0,0,0,0.08)', padding: '36px 28px 32px' }}>
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '32px' }}>
-              <img src={logo} alt="헤어샵" style={{ width: '100%', maxWidth: '260px' }} />
+              <img src={LOGO_SRC} width={720} height={253} alt="헤어샵" style={{ width: '100%', height: 'auto', maxWidth: '260px' }} />
             </div>
             {form}
           </div>
@@ -79,7 +78,7 @@ const LoginPage = ({ onLogin }) => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100vh', backgroundColor: COLORS.white, fontFamily: 'Apple SD Gothic Neo, sans-serif', padding: '0 28px', boxSizing: 'border-box' }}>
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '40px' }}>
-        <img src={logo} alt="헤어샵" style={{ width: '100%', maxWidth: '280px' }} />
+        <img src={LOGO_SRC} width={720} height={253} alt="헤어샵" style={{ width: '100%', height: 'auto', maxWidth: '280px' }} />
       </div>
       {form}
     </div>
