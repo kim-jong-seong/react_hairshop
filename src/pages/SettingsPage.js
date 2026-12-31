@@ -223,7 +223,7 @@ const DeviceRow = ({ code, title, sub, children }) => (
   </div>
 );
 
-// 접근 기기 시트 (관리자) — 신청 승인·거절, 등록 기기 삭제
+// 접근 기기 시트 — 신청 승인·거절, 등록 기기 삭제 (일반 사용자·관리자 모두)
 // 신청한 기기 화면에 뜬 확인 코드와 목록의 코드를 맞춰 보고 승인한다.
 const DevicesSheet = ({ open, onClose, onChange }) => {
   const [data, setData] = useState({ devices: [], requests: [] });
@@ -295,9 +295,8 @@ const SettingsPage = ({ isAdmin, onLogout, isDesktop, sidebarIconOnly, onToggleS
 
   // 승인 대기 건수를 메뉴에 미리 보여준다
   useEffect(() => {
-    if (!isAdmin) return;
     api.get('/api/devices').then(r => { if (r.requests) setRequestCount(r.requests.length); }).catch(() => {});
-  }, [isAdmin]);
+  }, []);
 
   useEffect(() => {
     api.get('/api/backup/settings').then(s => {
@@ -385,7 +384,6 @@ const SettingsPage = ({ isAdmin, onLogout, isDesktop, sidebarIconOnly, onToggleS
       {isAdmin && (
         <div style={{ marginTop: '8px' }}>
           <SectionHeader title="관리자" />
-          <ActionRow icon={<Smartphone size={18} />} label={requestCount ? `접근 기기 · 승인 대기 ${requestCount}건` : '접근 기기'} onClick={() => setIsDevicesOpen(true)} />
           <ActionRow icon={<Code size={18} />} label="SQL 직접 실행" onClick={() => setIsSqlOpen(true)} noBorder />
         </div>
       )}
@@ -393,6 +391,7 @@ const SettingsPage = ({ isAdmin, onLogout, isDesktop, sidebarIconOnly, onToggleS
       {/* 계정 */}
       <div style={{ marginTop: '8px' }}>
         <SectionHeader title="계정" />
+        <ActionRow icon={<Smartphone size={18} />} label={requestCount ? `접근 기기 · 승인 대기 ${requestCount}건` : '접근 기기'} onClick={() => setIsDevicesOpen(true)} />
         <ActionRow icon={<LogOut size={18} />} label="로그아웃" onClick={() => { if (window.confirm('로그아웃 하시겠습니까?')) onLogout(); }} noBorder danger />
       </div>
 
@@ -407,7 +406,7 @@ const SettingsPage = ({ isAdmin, onLogout, isDesktop, sidebarIconOnly, onToggleS
       <div style={{ height: '32px' }} />
 
       <SqlSheet open={isSqlOpen} onClose={() => setIsSqlOpen(false)} />
-      {isAdmin && <DevicesSheet open={isDevicesOpen} onClose={() => setIsDevicesOpen(false)} onChange={setRequestCount} />}
+      <DevicesSheet open={isDevicesOpen} onClose={() => setIsDevicesOpen(false)} onChange={setRequestCount} />
     </div>
   );
 };
