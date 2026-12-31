@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { COLORS } from '../constants';
-import { Download, Database, Code, LogOut, Lock } from '../icons/Icons';
+import { Download, Database, Code, LogOut, Lock, Smartphone } from '../icons/Icons';
 import BottomSheet, { Label, TextInput } from '../components/BottomSheet';
 import { api, downloadFile } from '../api';
 
@@ -195,6 +195,90 @@ const SqlSheet = ({ open, onClose }) => {
   );
 };
 
+// 기기 종류만 짧게 (User-Agent 전체는 길어서 목록에 안 맞는다)
+const deviceKind = (ua = '') => {
+  if (/iPhone/.test(ua)) return 'iPhone';
+  if (/iPad/.test(ua)) return 'iPad';
+  if (/Android/.test(ua)) return /; wv\)/.test(ua) ? 'Android 앱' : 'Android';
+  if (/Windows/.test(ua)) return 'Windows';
+  if (/Macintosh/.test(ua)) return 'Mac';
+  return '기타';
+};
+
+const fmtAt = (iso) => iso
+  ? new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  : '-';
+
+const smallBtn = (primary) => ({ padding: '7px 12px', fontSize: '13px', fontWeight: '600', borderRadius: '8px', cursor: 'pointer', flexShrink: 0, border: primary ? 'none' : `1px solid ${COLORS.gray200}`, backgroundColor: primary ? COLORS.primary : COLORS.white, color: primary ? COLORS.white : COLORS.gray700 });
+
+const DeviceRow = ({ code, title, sub, children }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 0', borderBottom: `1px solid ${COLORS.gray100}` }}>
+    <span style={{ fontSize: '15px', fontWeight: '700', letterSpacing: '2px', color: COLORS.gray900, fontVariantNumeric: 'tabular-nums', minWidth: '58px' }}>{code}</span>
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ fontSize: '14px', color: COLORS.gray900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
+      <div style={{ fontSize: '12px', color: COLORS.gray400, marginTop: '2px' }}>{sub}</div>
+    </div>
+    {children}
+  </div>
+);
+
+// 접근 기기 시트 (관리자) — 신청 승인·거절, 등록 기기 삭제
+// 신청한 기기 화면에 뜬 확인 코드와 목록의 코드를 맞춰 보고 승인한다.
+const DevicesSheet = ({ open, onClose, onChange }) => {
+  const [data, setData] = useState({ devices: [], requests: [] });
+  const [error, setError] = useState('');
+
+  const apply = useCallback((res) => {
+    if (res.error) return setError(res.error);
+    setError('');
+    setData(res);
+    onChange?.(res.requests.length);
+  }, [onChange]);
+
+  useEffect(() => {
+    if (open) api.get('/api/devices').then(apply).catch(() => setError('목록을 불러오지 못했습니다.'));
+  }, [open, apply]);
+
+  const act = (action, code) => api.post('/api/devices', { action, code }).then(apply).catch(() => setError('처리하지 못했습니다.'));
+
+  const handleRemove = (d) => {
+    const msg = d.current
+      ? '지금 쓰고 있는 이 기기입니다. 삭제하면 바로 접근이 막히고 다시 신청해야 합니다. 삭제하시겠습니까?'
+      : `${d.code} ${d.memo || ''} 기기를 삭제하시겠습니까?`;
+    if (window.confirm(msg)) act('remove', d.code);
+  };
+
+  const label = { fontSize: '11px', fontWeight: '600', color: COLORS.gray400, letterSpacing: '0.04em', marginTop: '6px' };
+
+  return (
+    <BottomSheet open={open} onClose={onClose} title="접근 기기" maxHeight="85vh">
+      <div style={{ padding: '0 20px 60px' }}>
+        {error && <div style={{ padding: '10px 12px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', fontSize: '13px', color: '#dc2626', marginBottom: '10px' }}>{error}</div>}
+
+        <div style={label}>승인 대기 {data.requests.length}건</div>
+        {data.requests.length === 0
+          ? <div style={{ fontSize: '13px', color: COLORS.gray400, padding: '12px 0' }}>대기 중인 신청이 없습니다.</div>
+          : <div style={{ fontSize: '12px', color: COLORS.gray500, padding: '6px 0 2px', lineHeight: 1.5 }}>신청한 기기 화면의 확인 코드와 같은지 보고 승인하세요.</div>}
+        {data.requests.map(r => (
+          <DeviceRow key={r.code + r.at} code={r.code} title={r.memo || '(이름 없음)'} sub={`${deviceKind(r.ua)} · ${fmtAt(r.at)} 신청 · ${r.ip || '-'}`}>
+            <button onClick={() => act('reject', r.code)} style={smallBtn(false)}>거절</button>
+            <button onClick={() => act('approve', r.code)} style={smallBtn(true)}>승인</button>
+          </DeviceRow>
+        ))}
+
+        <div style={{ ...label, marginTop: '22px' }}>등록된 기기 {data.devices.length}대</div>
+        {data.devices.map(d => (
+          <DeviceRow key={d.code + d.approvedAt} code={d.code}
+            title={<>{d.memo || '(이름 없음)'}{d.current && <span style={{ marginLeft: '6px', fontSize: '11px', fontWeight: '600', color: COLORS.primary, backgroundColor: COLORS.primaryLight, padding: '2px 6px', borderRadius: '4px' }}>이 기기</span>}</>}
+            sub={`${deviceKind(d.ua)} · 마지막 접속 ${fmtAt(d.lastSeen)}`}>
+            <button onClick={() => handleRemove(d)} style={{ ...smallBtn(false), color: '#ef4444' }}>삭제</button>
+          </DeviceRow>
+        ))}
+      </div>
+    </BottomSheet>
+  );
+};
+
 const SettingsPage = ({ isAdmin, onLogout, isDesktop, sidebarIconOnly, onToggleSidebarIconOnly, autoCover, autoCoverMin, onToggleAutoCover, onChangeAutoCoverMin, onCoverNow }) => {
   const [autoBackup, setAutoBackup] = useState(false);
   const [backupInterval, setBackupInterval] = useState('weekly');
@@ -204,7 +288,15 @@ const SettingsPage = ({ isAdmin, onLogout, isDesktop, sidebarIconOnly, onToggleS
   const [saving, setSaving] = useState(false);
   const [backupMsg, setBackupMsg] = useState('');
   const [isSqlOpen, setIsSqlOpen] = useState(false);
+  const [isDevicesOpen, setIsDevicesOpen] = useState(false);
+  const [requestCount, setRequestCount] = useState(0);
   const [loaded, setLoaded] = useState(false);
+
+  // 승인 대기 건수를 메뉴에 미리 보여준다
+  useEffect(() => {
+    if (!isAdmin) return;
+    api.get('/api/devices').then(r => { if (r.requests) setRequestCount(r.requests.length); }).catch(() => {});
+  }, [isAdmin]);
 
   useEffect(() => {
     api.get('/api/backup/settings').then(s => {
@@ -292,6 +384,7 @@ const SettingsPage = ({ isAdmin, onLogout, isDesktop, sidebarIconOnly, onToggleS
       {isAdmin && (
         <div style={{ marginTop: '8px' }}>
           <SectionHeader title="관리자" />
+          <ActionRow icon={<Smartphone size={18} />} label={requestCount ? `접근 기기 · 승인 대기 ${requestCount}건` : '접근 기기'} onClick={() => setIsDevicesOpen(true)} />
           <ActionRow icon={<Code size={18} />} label="SQL 직접 실행" onClick={() => setIsSqlOpen(true)} noBorder />
         </div>
       )}
@@ -313,6 +406,7 @@ const SettingsPage = ({ isAdmin, onLogout, isDesktop, sidebarIconOnly, onToggleS
       <div style={{ height: '32px' }} />
 
       <SqlSheet open={isSqlOpen} onClose={() => setIsSqlOpen(false)} />
+      {isAdmin && <DevicesSheet open={isDevicesOpen} onClose={() => setIsDevicesOpen(false)} onChange={setRequestCount} />}
     </div>
   );
 };

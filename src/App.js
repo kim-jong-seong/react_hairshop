@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { CONSTANTS, COLORS, LOGO_SRC } from './constants';
 import { FileText, Scissors, Users, BarChart3, SettingsIcon, Menu, Lock } from './icons/Icons';
+import { api, setAuthLostHandler } from './api';
 import LoginPage from './pages/LoginPage';
+import AccessRequestPage from './pages/AccessRequestPage';
 import AllHistoryPage from './pages/AllHistoryPage';
 import TreatmentListPage from './pages/TreatmentListPage';
 import CustomerManagePage from './pages/CustomerManagePage';
@@ -253,27 +255,39 @@ const TabApp = ({ isAdmin, onLogout }) => {
   );
 };
 
+// 들어오는 순서: 등록된 기기인지(/api/access) → 로그인했는지 → 앱
+// 로그인 상태는 서버의 HttpOnly 쿠키(30일)에 있으므로 화면은 매번 서버에 묻는다.
 const App = () => {
-  const [auth, setAuth] = useState(() => {
-    try {
-      const s = sessionStorage.getItem('hairshop_auth');
-      return s ? JSON.parse(s) : null;
-    } catch { return null; }
-  });
+  // null = 묻는 중 | { allowed: false, pending } | { allowed: true, session: { isAdmin } | null } | { offline: true }
+  const [access, setAccess] = useState(null);
 
-  const handleLogin = (isAdmin) => {
-    const authData = { isAdmin };
-    sessionStorage.setItem('hairshop_auth', JSON.stringify(authData));
-    setAuth(authData);
-  };
+  const checkAccess = useCallback(
+    () => api.get('/api/access').then(setAccess).catch(() => setAccess({ offline: true })),
+    [],
+  );
 
-  const handleLogout = () => {
-    sessionStorage.removeItem('hairshop_auth');
-    setAuth(null);
-  };
+  useEffect(() => {
+    checkAccess();
+    // 쓰는 도중 승인이 취소되거나 로그인 기한이 끝나면 다시 묻는다
+    setAuthLostHandler(checkAccess);
+    return () => setAuthLostHandler(null);
+  }, [checkAccess]);
 
-  if (!auth) return <LoginPage onLogin={handleLogin} />;
-  return <TabApp isAdmin={auth.isAdmin} onLogout={handleLogout} />;
+  const handleLogin = useCallback((isAdmin) => {
+    setAccess(a => ({ ...a, session: { isAdmin } }));
+  }, []);
+
+  const handleLogout = useCallback(async () => {
+    await api.post('/api/logout', {}).catch(() => {});
+    setAccess(a => ({ ...a, session: null }));
+  }, []);
+
+  if (!access) return null;
+  if (access.offline || !access.allowed) {
+    return <AccessRequestPage pending={access.pending} offline={access.offline} onRecheck={checkAccess} />;
+  }
+  if (!access.session) return <LoginPage onLogin={handleLogin} />;
+  return <TabApp isAdmin={access.session.isAdmin} onLogout={handleLogout} />;
 };
 
 export default App;

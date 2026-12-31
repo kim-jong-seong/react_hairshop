@@ -1,14 +1,31 @@
 const BASE = '';
 
+// 쓰는 도중 기기 승인이 취소되거나 로그인 기한이 끝나면 서버가 403 blocked / 401 loginRequired 를 준다.
+// 그때 App 이 접근 상태를 다시 물어 차단 화면이나 로그인 화면으로 돌아가도록 알린다.
+let onAuthLost = null;
+export const setAuthLostHandler = (fn) => { onAuthLost = fn; };
+
+const isAuthLost = (status, body) => (status === 403 && body?.blocked) || (status === 401 && body?.loginRequired);
+
+const toJson = (r) => r.json().then(body => {
+  if (isAuthLost(r.status, body)) onAuthLost?.();
+  return body;
+});
+
 export const api = {
-  get: (path) => fetch(BASE + path).then(r => r.json()),
-  post: (path, body) => fetch(BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()),
-  put: (path, body) => fetch(BASE + path, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()),
-  delete: (path) => fetch(BASE + path, { method: 'DELETE' }).then(r => r.json()),
+  get: (path) => fetch(BASE + path).then(toJson),
+  post: (path, body) => fetch(BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(toJson),
+  put: (path, body) => fetch(BASE + path, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(toJson),
+  delete: (path) => fetch(BASE + path, { method: 'DELETE' }).then(toJson),
 };
 
 export const downloadFile = async (path, filename) => {
   const res = await fetch(BASE + path);
+  // 실패하면 오류 JSON 이 파일로 저장되지 않도록 여기서 끊는다
+  if (!res.ok) {
+    await toJson(res).catch(() => {});
+    return;
+  }
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
