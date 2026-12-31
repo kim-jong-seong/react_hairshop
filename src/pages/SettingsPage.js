@@ -211,9 +211,10 @@ const fmtAt = (iso) => iso
 
 const smallBtn = (primary) => ({ padding: '7px 12px', fontSize: '13px', fontWeight: '600', borderRadius: '8px', cursor: 'pointer', flexShrink: 0, border: primary ? 'none' : `1px solid ${COLORS.gray200}`, backgroundColor: primary ? COLORS.primary : COLORS.white, color: primary ? COLORS.white : COLORS.gray700 });
 
+// code 는 승인 대기에만 보인다 — 신청한 화면과 맞춰 보는 용도라 등록 뒤에는 필요 없다
 const DeviceRow = ({ code, title, sub, children }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 0', borderBottom: `1px solid ${COLORS.gray100}` }}>
-    <span style={{ fontSize: '15px', fontWeight: '700', letterSpacing: '2px', color: COLORS.gray900, fontVariantNumeric: 'tabular-nums', minWidth: '58px' }}>{code}</span>
+    {code && <span style={{ fontSize: '15px', fontWeight: '700', letterSpacing: '2px', color: COLORS.gray900, fontVariantNumeric: 'tabular-nums', minWidth: '58px' }}>{code}</span>}
     <div style={{ flex: 1, minWidth: 0 }}>
       <div style={{ fontSize: '14px', color: COLORS.gray900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
       <div style={{ fontSize: '12px', color: COLORS.gray400, marginTop: '2px' }}>{sub}</div>
@@ -244,7 +245,7 @@ const DevicesSheet = ({ open, onClose, onChange }) => {
   const handleRemove = (d) => {
     const msg = d.current
       ? '지금 쓰고 있는 이 기기입니다. 삭제하면 바로 접근이 막히고 다시 신청해야 합니다. 삭제하시겠습니까?'
-      : `${d.code} ${d.memo || ''} 기기를 삭제하시겠습니까?`;
+      : `${d.memo || '이름 없는'} 기기를 삭제하시겠습니까?`;
     if (window.confirm(msg)) act('remove', d.code);
   };
 
@@ -268,7 +269,7 @@ const DevicesSheet = ({ open, onClose, onChange }) => {
 
         <div style={{ ...label, marginTop: '22px' }}>등록된 기기 {data.devices.length}대</div>
         {data.devices.map(d => (
-          <DeviceRow key={d.code + d.approvedAt} code={d.code}
+          <DeviceRow key={d.code + d.approvedAt}
             title={<>{d.memo || '(이름 없음)'}{d.current && <span style={{ marginLeft: '6px', fontSize: '11px', fontWeight: '600', color: COLORS.primary, backgroundColor: COLORS.primaryLight, padding: '2px 6px', borderRadius: '4px' }}>이 기기</span>}</>}
             sub={`${deviceKind(d.ua)} · 마지막 접속 ${fmtAt(d.lastSeen)}`}>
             <button onClick={() => handleRemove(d)} style={{ ...smallBtn(false), color: '#ef4444' }}>삭제</button>
